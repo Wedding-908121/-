@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>风电机组主轴失效断裂故障树分析（FTA）</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --line:#e3e8ee; --ink:#1b2733; --ink2:#4a5a6a; --ink3:#7b8a99;
+  --accent:#0f4c81; --red:#b91c1c;
+  --c1:#b91c1c; --c2:#c2410c; --c3:#7c3aed; --c4:#047857;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;}
+header{padding:22px 34px 14px;background:linear-gradient(180deg,#fff 0%,#f7f9fb 100%);border-bottom:1px solid var(--line);}
+.eyebrow{font-size:11px;letter-spacing:.18em;color:var(--ink3);text-transform:uppercase;margin-bottom:8px;}
+h1{margin:0 0 7px;font-size:23px;font-weight:650;letter-spacing:.01em;}
+h1 span{color:var(--accent);}
+.sub{color:var(--ink2);font-size:13px;max-width:960px;}
+.stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;}
+.stat{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 13px;min-width:92px;}
+.stat b{display:block;font-size:18px;font-weight:650;color:var(--accent);line-height:1.25;}
+.stat i{font-style:normal;font-size:11.5px;color:var(--ink3);}
+nav{display:flex;gap:2px;padding:0 34px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;overflow-x:auto;}
+nav button{appearance:none;border:0;background:none;padding:13px 16px;font-size:13.5px;color:var(--ink2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-family:inherit;}
+nav button:hover{color:var(--ink);}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600;}
+main{padding:18px 34px 60px;max-width:1780px;}
+.panel{display:none;}
+.panel.on{display:block;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:18px;}
+.card h2{font-size:16px;margin:0 0 4px;font-weight:650;}
+.card h2 .n{color:var(--ink3);font-weight:400;font-size:12.5px;margin-left:8px;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+th{background:#f8fafb;color:var(--ink2);font-weight:600;font-size:12px;white-space:nowrap;}
+tbody tr:hover{background:#fbfcfd;}
+td.code{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600;white-space:nowrap;}
+.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:600;}
+.t-red{background:#fee2e2;color:#991b1b;}
+.t-blue{background:#dbeafe;color:#1e40af;}
+.t-amber{background:#fef3c7;color:#92400e;}
+.t-gray{background:#eef2f6;color:#475569;}
+.note{background:#fffbeb;border:1px solid #fde68a;border-left:3px solid #f59e0b;border-radius:6px;padding:10px 13px;font-size:12.5px;color:#78350f;margin-top:14px;}
+.note.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#3b82f6;color:#1e3a8a;}
+ul.tight{margin:0;padding-left:19px;}
+ul.tight li{margin:5px 0;font-size:12.8px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:1100px){.grid2{grid-template-columns:1fr;}}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+.toolbar button{appearance:none;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;font-size:12.5px;color:var(--ink2);cursor:pointer;font-family:inherit;}
+.toolbar button:hover{background:#f2f6fa;color:var(--ink);}
+.toolbar input{flex:1;min-width:220px;border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-size:12.5px;font-family:inherit;outline:none;}
+.toolbar input:focus{border-color:var(--accent);}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
+.chip{font-size:11.5px;padding:4px 10px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer;font-family:inherit;}
+#treeWrap{width:100%;height:70vh;min-height:520px;background:#fcfdfe;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;cursor:grab;}
+#treeWrap.drag{cursor:grabbing;}
+#treeSvg{width:100%;height:100%;display:block;}
+.node-rect{fill:#fff;stroke:#cbd5e1;stroke-width:1.2;}
+.n-top .node-rect{fill:#fef2f2;stroke:#fca5a5;}
+.n-mid .node-rect{fill:#f8fafc;stroke:#94a3b8;}
+.n-x .node-rect{fill:#fff;stroke:#dbe2ea;}
+.node-t{font-size:11.5px;fill:#1b2733;font-family:"Microsoft YaHei","Segoe UI",sans-serif;}
+.node-t2{font-size:10px;fill:#7b8a99;font-family:"Microsoft YaHei","Segoe UI",sans-serif;}
+.node-t.x{font-size:11px;fill:#334155;}
+.link{fill:none;stroke:#c2ccd8;stroke-width:1.3;}
+.gate-badge{font-size:9px;fill:#fff;font-weight:700;font-family:"Segoe UI",sans-serif;text-anchor:middle;}
+.bars{margin-top:6px;}
+.bar-row{display:grid;grid-template-columns:200px 1fr 52px;gap:10px;align-items:center;margin:9px 0;font-size:12.5px;}
+.bar-track{background:#eef2f6;border-radius:4px;height:9px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+.bar-val{text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums;font-size:12px;}
+.ref{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.ref:last-child{border-bottom:0;}
+.ref .num{color:var(--accent);font-weight:650;min-width:24px;}
+.ref .src{color:var(--ink3);font-size:11.5px;}
+@media(max-width:760px){header,nav,main{padding-left:16px;padding-right:16px;}.bar-row{grid-template-columns:130px 1fr 46px;font-size:11.5px;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Fault Tree Analysis · Wind Turbine Main Shaft</div>
+  <h1>风电机组<span>主轴</span>失效断裂故障树分析</h1>
+  <div class="sub">
+    基于 9 篇行业失效分析文章（含 6 个实机案例）与 45 篇学术文献归纳的定性故障树。顶事件为「主轴系承载／传动功能丧失」，
+    按<b>主轴本体断裂、主轴承失效、连接界面失效</b>三条独立通道展开，并将<b>监测与运维缺陷</b>作为共性诱因单列。
+  </div>
+  <div class="stats">
+    <div class="stat"><b>28</b><i>逻辑门</i></div>
+    <div class="stat"><b>65</b><i>基本事件</i></div>
+    <div class="stat"><b>6</b><i>一阶割集族</i></div>
+    <div class="stat"><b>7</b><i>可诊断失效机理</i></div>
+    <div class="stat"><b>18</b><i>文献来源</i></div>
+  </div>
+</header>
+
+<nav>
+  <button class="on" data-tab="tree">故障树</button>
+  <button data-tab="modes">失效模式库</button>
+  <button data-tab="frac">断口判别</button>
+  <button data-tab="cuts">割集与薄弱环节</button>
+  <button data-tab="fix">对策矩阵</button>
+  <button data-tab="refs">文献来源</button>
+</nav>
+
+<main>
+
+<section class="panel on" id="p-tree">
+  <div class="card">
+    <h2>故障树全景<span class="n">点击节点高亮上游路径 · 可拖拽平移、滚轮缩放</span></h2>
+    <div class="chips" id="chips"></div>
+    <div class="toolbar">
+      <button id="zin">放大 +</button>
+      <button id="zout">缩小 −</button>
+      <button id="zfit">全览</button>
+      <button id="zhome">回到顶事件</button>
+      <input id="q" placeholder="搜索基本事件，如：熔覆 / 圆角 / 微动 / 碳含量">
+    </div>
+    <div id="treeWrap"><svg id="treeSvg"></svg></div>
+    <div class="note blue">
+      <b>读图说明：</b>红色为顶事件，蓝色为中间事件（M），灰色为基本事件（X）。门上标注 OR 表示任一子事件成立即导致上级失效，
+      AND 表示须同时成立——后者正是现场"看似都合格却仍然断裂"的耦合路径所在。
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-modes">
+  <div class="card">
+    <h2>主轴 15 类失效模式<span class="n">按发生频次与危害度排序</span></h2>
+    <p class="sub" style="margin:6px 0 14px;">文献中"主轴断裂"是笼统表述，按断口形貌与根因至少可细分 15 种。表中"主要诱因"对应故障树基本事件编号。</p>
+    <table>
+      <thead><tr><th style="width:44px;">编号</th><th style="width:150px;">失效模式</th><th>机理</th><th>断口 / 宏观特征</th><th>主要诱因（对应底事件）</th><th style="width:150px;">现场识别手段</th></tr></thead>
+      <tbody>
+        <tr><td class="code">F1</td><td><b>变截面高周疲劳断裂</b><br><span class="tag t-red">主导</span></td><td>法兰台阶／锁紧盘变截面处应力集中，交变弯曲应力下萌生裂纹，经 10⁷~10⁹ 次循环扩展至瞬断</td><td>源区位于变截面台阶；海滩纹／贝壳状；扩展区瓷状，终断区韧窝＋剪切唇</td><td>台阶差幅过大(X7)；过渡圆角 R1 或切根(X8)；壁厚减薄(X7)；轴向拉弯过载(X1~X6)</td><td>超声端面衍射；磁粉；断口宏微观分析</td></tr>
+        <tr><td class="code">F2</td><td><b>法兰根部过应力脆断</b></td><td>瞬时载荷使变截面处名义应力超过材料承载极限，无疲劳孕育过程</td><td>解理／准解理＋石墨（球铁）；多点人字纹由表面向内；无疲劳条带、无韧性扩展区</td><td>顺桨未完成(X30)；叶片颤振(X31)；极端阵风(X29)；变截面减薄(X7)</td><td>断口无疲劳特征即判定；SCADA 载荷回溯</td></tr>
+        <tr><td class="code">F3</td><td><b>微动疲劳裂纹</b></td><td>主轴与主轴承内圈过盈配合面产生 μm 级滑移，接触边缘应力奇异处萌生横向裂纹</td><td>配合边缘多源起裂；接触面红褐／黑色氧化磨屑；裂纹垂直于主应力方向</td><td>过盈量不足(X18)；接触边缘应力奇异(X19)；装配偏心(X21)</td><td>拆检配合面磨痕；超声检测配合边缘</td></tr>
+        <tr><td class="code">F4</td><td><b>铸件内部缺陷致断</b><br><span class="tag t-red">致命</span></td><td>疏松、缩孔、夹杂作为内部裂纹源，在低应力下快速扩展</td><td>源区位于次表面；宏观树枝状枝晶偏析；微观非调质组织</td><td>熔炼质量控制失效(X12)；球化率不足(X13)；UT/RT 漏检(X12)</td><td>UT/RT 全检；金相；能谱</td></tr>
+        <tr><td class="code">F5</td><td><b>锻造／轧制原始裂纹致断</b></td><td>原材料表层裂纹在后续加热中氧化，调质淬火时扩展，装配时暴露</td><td>断口分层：外层厚氧化皮＋45°纵向纹理，次层准解理＋沿晶，内层人工新断口</td><td>坯料裂纹未检出(X15)；球化退火后未核查(X15)</td><td>粗车前表面裂纹检查；同批棒料追溯</td></tr>
+        <tr><td class="code">F6</td><td><b>激光熔覆／堆焊热影响区多源疲劳</b><br><span class="tag t-amber">修复致害</span></td><td>熔覆或堆焊使过热区形成马氏体带，组织脆化并残留高应力，成为多个疲劳源</td><td>多源区起裂，全部疲劳源位于熔覆层外壁热影响区；马氏体层内应力裂纹</td><td>激光熔覆工艺(X22)；堆焊热输入过大(X23)；焊后未去应力(X24)</td><td>金相确认热影响区；残余应力测试</td></tr>
+        <tr><td class="code">F7</td><td><b>焊接补强肘板处疲劳</b></td><td>为支撑轴载荷增设的补强焊接肘板改变局部刚度，形成新的应力集中点</td><td>断口位于补强肘板附近；疲劳源在焊缝趾部</td><td>补强结构设计不当(X24)；焊缝几何不连续(X24)</td><td>焊缝磁粉；有限元复核局部应力</td></tr>
+        <tr><td class="code">F8</td><td><b>腐蚀疲劳断裂</b></td><td>点蚀坑作为裂纹源，腐蚀介质降低裂纹扩展门槛值；海上／高湿环境尤甚</td><td>多源起裂；源区残留腐蚀产物；扩展区泥纹状花样</td><td>涂层失效(X34)；盐雾湿热(X35)；配合面缝隙积水(X36)</td><td>涂层测厚；能谱检出 Cl／S</td></tr>
+        <tr><td class="code">F9</td><td><b>主轴承滚道／滚子剥落</b></td><td>低速重载下油膜难建立，亚表面最大剪切应力区萌生裂纹并扩展至表面</td><td>滚道鳞片状剥落；点蚀→浅层剥落→深层剥落</td><td>润滑不良(X40)；偏载单边承载(X41)；硬质颗粒进入(X42)</td><td>振动包络；油脂 Fe 含量；内窥镜</td></tr>
+        <tr><td class="code">F10</td><td><b>主轴承保持架断裂</b></td><td>预紧力消失后滚子受力严重不均，保持架承受交变切向／轴向力，固定钩疲劳断裂</td><td>固定钩断裂或开裂；兜孔塑性卷边；碎片二次损伤</td><td>压盖刚性不足(X47)；负游隙偏小(X48)；滚子受力不均(X44)</td><td>异响＋油脂变黑；拆检保持架</td></tr>
+        <tr><td class="code">F11</td><td><b>预紧力丧失</b><br><span class="tag t-amber">隐性</span></td><td>压盖变形超限使轴承由刚性体变为柔性体，滚子不在同一断面转动</td><td>无宏观断口；压盖变形、间隙增大；轴承跑圈</td><td>压盖刚性不足(X47)；压紧间隙超差(X49)；内圈蠕动(X50)</td><td>有限元校核压盖；间隙测量</td></tr>
+        <tr><td class="code">F12</td><td><b>内圈跑圈／蠕动</b></td><td>弯矩经滚子传至内圈，超过过盈摩擦阻力与压盖压紧力之和时内圈相对轴转动</td><td>内圈端面磨痕、发蓝；轴颈磨损</td><td>过盈量不足(X18)；压盖压紧力不足(X49)</td><td>拆检内圈端面；轴颈尺寸复测</td></tr>
+        <tr><td class="code">F13</td><td><b>主轴—轮毂螺栓疲劳断裂</b></td><td>高强螺栓在预紧＋随机疲劳载荷下累积损伤，螺纹牙底萌生裂纹</td><td>螺纹根部源区；海滩纹；终断韧窝</td><td>预紧力不足(X54)；载荷谱偏离(X26)；螺栓规格裕度不足(X55)</td><td>超声轴力；磁粉；S-N＋Miner 复核</td></tr>
+        <tr><td class="code">F14</td><td><b>胀紧套配合面损伤</b></td><td>胀紧套通过行星架轴对主轴施加径向压力，作用面积不足时变截面应力剧增</td><td>配合面压痕、微动磨屑；变截面内侧裂纹</td><td>作用面积不足(X57)；配合锥面接触不良(X59)</td><td>有限元复核；拆检接触印痕</td></tr>
+        <tr><td class="code">F15</td><td><b>塑性变形／扭曲</b></td><td>严重过载使轴产生不可恢复的弯曲或扭转，精度与同轴度丧失</td><td>宏观弯曲、圆度超差；无明显断口</td><td>卡滞堵转(X39)；严重过载(X38)</td><td>同轴度／圆跳动测量</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" id="p-frac">
+  <div class="card">
+    <h2>断口快速判别表<span class="n">现场拿到一根断轴，如何在 30 分钟内定机理</span></h2>
+    <p class="sub" style="margin:6px 0 14px;">判别顺序：① 断口位置（变截面／轴承座／键槽／螺纹）→ ② 是否有疲劳特征 → ③ 源区数量与位置 → ④ 有无氧化皮、磨屑或腐蚀产物 → ⑤ 化学成分、组织与硬度复核。</p>
+    <table>
+      <thead><tr><th style="width:130px;">断裂模式</th><th style="width:120px;">断裂位置</th><th>源区特征</th><th>扩展区</th><th>终断区</th><th style="width:170px;">决定性证据</th></tr></thead>
+      <tbody>
+        <tr><td><b>高周疲劳</b></td><td>变截面台阶／轴承座边缘</td><td>单源、光亮、半圆形或贝壳状</td><td>同心弧线、瓷状光泽、疲劳条带</td><td>韧窝、45°剪切唇</td><td>条带间距反推应力幅；源区无缺陷则为载荷/结构问题</td></tr>
+        <tr><td><b>弯曲疲劳</b></td><td>变截面或键槽过渡</td><td>偏离截面中心、单侧</td><td>扩展区不对称，一侧宽一侧窄</td><td>大剪切唇</td><td>源区偏心角反推附加弯矩方向，回查对中与偏航误差</td></tr>
+        <tr><td><b>微动疲劳</b></td><td>轴承内圈／锁紧盘配合面边缘</td><td>多源、沿接触边缘</td><td>扩展短、不充分</td><td>小</td><td>接触面有红褐／黑色氧化磨屑，磨损斑与源区重合</td></tr>
+        <tr><td><b>腐蚀疲劳</b></td><td>配合面或涂层破损处</td><td>多源，源区有点蚀坑</td><td>泥纹状，腐蚀产物充填</td><td>韧窝</td><td>能谱检出 Cl、S；涂层破损点与源区对应</td></tr>
+        <tr><td><b>过应力脆断</b></td><td>变截面最薄弱处</td><td>多点人字纹由表面向内，局部见加工刀纹</td><td>无疲劳条带，解理＋石墨</td><td>放射区解理、几乎无剪切唇</td><td>断口无疲劳特征；SCADA 有超限／顺桨失败记录</td></tr>
+        <tr><td><b>冶金缺陷致断</b></td><td>缺陷所在截面（常在次表面）</td><td>源区为疏松、缩孔、夹杂或枝晶偏析</td><td>扩展区小，快速失稳</td><td>韧窝或解理</td><td>UT/RT 可预检；金相见枝晶偏析、非调质组织</td></tr>
+        <tr><td><b>热影响区多源疲劳</b></td><td>熔覆／堆焊层外壁或焊缝趾部</td><td>多源，全部落在热影响区带内</td><td>多裂纹并行扩展</td><td>截面削弱后瞬断</td><td>金相见马氏体带；修复工艺记录与失效位置重合</td></tr>
+        <tr><td><b>过载韧性断裂</b></td><td>轴身最细处或卡滞部位</td><td>无明显源区</td><td>无疲劳特征</td><td>颈缩、纤维状、剪切唇</td><td>有明显塑性变形；运行记录有堵转／卡滞</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>三组易混淆：</b>① <b>过应力脆断 vs 高周疲劳</b>——前者无疲劳条带、源区多点人字纹汇聚；后者必有源区＋稳定扩展区。
+      ② <b>冶金缺陷致断 vs 过应力脆断</b>——两者断口都可能"脆"，但缺陷致断的源区能找到疏松／夹杂，且断裂应力远低于材料强度。
+      ③ <b>微动疲劳 vs 普通高周疲劳</b>——前者多源且与配合面磨痕重合，此时改善圆角无效，必须改过盈量与配合刚度。
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-cuts">
+  <div class="grid2">
+    <div class="card">
+      <h2>最小割集<span class="n">定性分析</span></h2>
+      <p class="sub" style="margin:6px 0 12px;">全树以或门为主，因此<b>绝大多数基本事件本身即为一阶割集</b>——任一单点劣化都可能直达顶事件。这是主轴失效"防不胜防"的结构性原因。</p>
+      <p style="font-size:13px;margin:0 0 6px;"><b>值得关注的多阶割集（AND 路径）：</b></p>
+      <ul class="tight">
+        <li><b>{X8, X1}</b> 过渡圆角不足 ＋ 轴向拉弯载荷 —— 球铁主轴实际的过应力脆断路径</li>
+        <li><b>{X7, X1}</b> 壁厚减薄 ＋ 轴向拉弯载荷</li>
+        <li><b>{X47, X48}</b> 压盖刚性不足 ＋ 负游隙偏小 —— 直驱主轴承 2000 小时即失效的真实路径</li>
+        <li><b>{X18, X19}</b> 过盈量不足 ＋ 接触边缘应力奇异 —— 微动疲劳的前置条件</li>
+        <li><b>{X54, X26}</b> 预紧力不足 ＋ 载荷谱偏离 —— 主轴—轮毂螺栓疲劳</li>
+        <li><b>{X22, X24}</b> 熔覆／堆焊 ＋ 焊后未去应力 —— 多源疲劳的耦合条件</li>
+      </ul>
+      <p style="font-size:13px;margin:14px 0 6px;"><b>工程含义：</b></p>
+      <ul class="tight">
+        <li><b>X8（过渡圆角）与 X47/X48（压盖—预紧）是两条最高价值的三阶共因节点</b>。前者只改一个机加工参数，后者只改一个压盖设计，却能同时切断多条耦合路径。</li>
+        <li>一阶割集众多说明：<b>不能只盯"最容易断的那根轴"</b>，必须按机型做全寿命载荷谱复核与全批次工艺追溯。</li>
+        <li>单台失效后，同批次、同工艺、同机型的机组风险同步抬升，形成<b>批次性失效</b>；这是文献建议"同炉号／同工艺批次整组排查"的依据。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>薄弱环节权重<span class="n">按文献出现频次＋失效案例归并的定性排序</span></h2>
+      <p class="sub" style="margin:6px 0 10px;">非统计抽样结果，仅用于确定治理优先级，不可作为可靠性定量输入。</p>
+      <div class="bars">
+        <div class="bar-row"><span>变截面应力集中</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:#b91c1c"></div></div><span class="bar-val">26%</span></div>
+        <div class="bar-row"><span>材料与制造缺陷</span><div class="bar-track"><div class="bar-fill" style="width:85%;background:#c2410c"></div></div><span class="bar-val">22%</span></div>
+        <div class="bar-row"><span>交变／极端载荷</span><div class="bar-track"><div class="bar-fill" style="width:69%;background:#d97706"></div></div><span class="bar-val">18%</span></div>
+        <div class="bar-row"><span>装配与预紧控制</span><div class="bar-track"><div class="bar-fill" style="width:54%;background:#7c3aed"></div></div><span class="bar-val">14%</span></div>
+        <div class="bar-row"><span>修复工艺热影响区</span><div class="bar-track"><div class="bar-fill" style="width:38%;background:#0f4c81"></div></div><span class="bar-val">10%</span></div>
+        <div class="bar-row"><span>腐蚀与环境</span><div class="bar-track"><div class="bar-fill" style="width:23%;background:#047857"></div></div><span class="bar-val">6%</span></div>
+        <div class="bar-row"><span>监测与运维缺失</span><div class="bar-track"><div class="bar-fill" style="width:15%;background:#475569"></div></div><span class="bar-val">4%</span></div>
+      </div>
+      <div class="note blue" style="margin-top:16px;">
+        <b>一个反直觉的结论：</b>多个案例的设计安全系数高达 3.18，远超行业标准，却仍然断裂——问题不在整体强度，而在<b>局部应力集中</b>与
+        <b>规范假定的载荷边界</b>（纯扭矩、均匀支撑、无附加弯矩）与实际服役状态不符。校核必须用局部细化模型＋真实载荷谱，而非名义应力法。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-fix">
+  <div class="card">
+    <h2>对策矩阵<span class="n">按全生命周期五阶段，对应故障树底事件</span></h2>
+    <table>
+      <thead><tr><th style="width:80px;">阶段</th><th style="width:200px;">措施</th><th>技术要点</th><th style="width:160px;">切断的底事件</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="4"><b>设计</b></td><td>变截面专项优化</td><td>减小台阶差幅、增大过渡圆角（R1 → R3~R5 以上）、增强法兰"喇叭口"边缘刚度；必须施加轴向拉弯工况而非仅扭矩工况做细化有限元</td><td>X7, X8, X9</td></tr>
+        <tr><td>增大胀紧套作用面积</td><td>文献验证：增大胀紧套与主轴的接触面积可显著降低变截面应力，是最经济的结构改进方向</td><td>X57, X59</td></tr>
+        <tr><td>支撑方案复核</td><td>三点支撑机型须用三维弹性传动链模型重算主轴承载荷，计入拍击放大效应并修正 ISO 281 的 L10 寿命</td><td>X41, X26</td></tr>
+        <tr><td>局部应力替代名义校核</td><td>安全系数不能替代局部应力评估；对过渡圆角、键槽、螺纹过渡区单独建模并提取应力集中系数</td><td>X7, X8, X27</td></tr>
+        <tr><td rowspan="4"><b>材料<br>制造</b></td><td>铸件缺陷全检</td><td>疏松、缩孔、夹杂须 UT/RT 全检，设定可接受缺陷尺寸上限；14.2 mm 级缺陷必须零容忍</td><td>X12</td></tr>
+        <tr><td>成分与组织控制</td><td>球铁主轴适度提高碳含量、降低硅含量；球化率 ≥90%，严控石墨形态与大小；杜绝以正火替代调质</td><td>X13, X14, X16</td></tr>
+        <tr><td>坯料裂纹防控</td><td>球化退火后、粗车前增加表面裂纹检查；建立同炉号—同批棒料—机位追溯链</td><td>X15</td></tr>
+        <tr><td>修复工艺管控</td><td>限制不必要堆焊／熔覆；确需实施时控制热输入、预热与后热，焊后去应力退火，并做热影响区金相＋残余应力评估</td><td>X22, X23, X24, X25</td></tr>
+        <tr><td rowspan="3"><b>装配</b></td><td>过盈量设计</td><td>过盈不足会滑移微动、过盈过大则装配应力过高；配合边缘可考虑减摩涂层或过渡结构</td><td>X18, X19, X21</td></tr>
+        <tr><td>预紧力闭环控制</td><td>压盖刚性、压紧间隙、螺栓预紧力矩三者联动验证；直驱主轴承压紧间隙建议控制在 0.30~0.35 mm 量级并做有限元校核</td><td>X47, X48, X49, X50</td></tr>
+        <tr><td>连接螺栓</td><td>按 Palmgren-Miner ＋ S-N 曲线评估多随机载荷疲劳寿命，严控预紧力离散度与扭矩系数</td><td>X54, X55</td></tr>
+        <tr><td rowspan="3"><b>运行</b></td><td>极端风况保护</td><td>阵风、湍流突变时确保顺桨完成；核查变桨响应时间与控制逻辑，防止瞬时过应力</td><td>X29, X30, X31, X32</td></tr>
+        <tr><td>振动超限治理</td><td>将长期振动值纳入主轴寿命评估，振动持续超标应触发专项检查，而非仅做动平衡</td><td>X6, X26</td></tr>
+        <tr><td>减少频繁启停</td><td>频繁启停会加速轴承与主轴疲劳，应优化控制策略</td><td>X39</td></tr>
+        <tr><td rowspan="4"><b>监测<br>运维</b></td><td>SCADA 2P 谐波筛查</td><td>以同机型健康机组为基线，监测发电机转速中的 2P 转子谐波幅值——实测案例可在断裂前 16 个月给出信号，零硬件投入</td><td>X60</td></tr>
+        <tr><td>超声端面检测</td><td>从主轴端面中心孔发射，利用裂纹尖端衍射波反演裂纹位置与深度；异常机组做定量确认</td><td>X60, X61</td></tr>
+        <tr><td>油脂四阶段管理</td><td>Fe &lt;1000 ppm 正常；1000~5000 观察；&gt;12000 ppm 或见金属屑立即安排更换；进入三阶段后清洗换油只能延寿</td><td>X40, X53, X62</td></tr>
+        <tr><td>失效闭环</td><td>断口立即保护防二次锈蚀；同批次／同工艺机组整组排查；建立主轴健康档案（累计循环、等效载荷、振动趋势）</td><td>X65</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>优先级建议：</b>若只能做三件事——① 对在役机型开展<b>变截面局部应力复核</b>（含过渡圆角实测）；② 上线<b>SCADA 2P 谐波筛查</b>并建立同机型基线；
+      ③ 对<b>熔覆／堆焊修复过的主轴</b>做热影响区专项排查。这三项分别切断权重最高（26%）、预警窗口最长（16 个月）、隐性风险最大（10%）的三条路径。
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="p-refs">
+  <div class="card">
+    <h2>文献来源<span class="n">行业失效分析文章 9 篇 + 学术论文 9 篇</span></h2>
+    <p class="sub" style="margin:6px 0 14px;">故障树节点均在下列文献中有明确对应描述；标 论文 者为可溯源的期刊／会议文献，标 行业 者为一线失效分析文章（工程经验，无同行评议）。</p>
+    <div class="ref"><div class="num">1</div><div><b>国内风力发电主轴断裂——失效分析</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">球墨铸铁双馈主轴，断裂于法兰与锁紧盘变截面台阶，判定过应力脆断；碳含量偏低、R1 过渡角</span></div></div>
+    <div class="ref"><div class="num">2</div><div><b>关于轴失效的一切！涵盖 20 年轴失效案例</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">轴类失效模式综述：断裂／腐蚀／磨损／变形／疲劳五大类，疲劳为主要机理</span></div></div>
+    <div class="ref"><div class="num">3</div><div><b>某风场风机主轴断裂，轮毂及叶片悬空</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">三个案例：2MW 吊装期断裂（14.2 mm 内部缺陷）、1500 kW 运行 17353 h 齐根断裂（激光熔覆热影响区多源疲劳）、近 7 年主轴 R5 圆角切根＋振动超标</span></div></div>
+    <div class="ref"><div class="num">4</div><div><b>国内某电厂主轴断裂：失效分析及解药</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">42CrMo 碎煤机主轴（对照案例）：堆焊过热区马氏体带、正火替代调质、拉伸强度不足</span></div></div>
+    <div class="ref"><div class="num">5</div><div><b>直驱风力发电机主轴承失效原因分析及改进措施</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">双列圆锥滚子轴承 2000 h 保持架损坏；压盖刚性低 → 压紧力低 90% → 预紧力消失；改进间隙 0.30~0.35 mm</span></div></div>
+    <div class="ref"><div class="num">6</div><div><b>减速机维修知识学习-风电主轴轴承失效阶段</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">主轴轴承四阶段劣化模型与油脂 Fe 含量阈值（1000 / 5000 / 12000 ppm）</span></div></div>
+    <div class="ref"><div class="num">7</div><div><b>风电机组主轴轴承故障机理分析</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">1.5 MW 调心滚子轴承滚道磨损、外圈剥落、保持架变形、滚子划痕</span></div></div>
+    <div class="ref"><div class="num">8</div><div><b>热装主轴表面开裂——失效分析</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">30Cr13 主轴：锻造／轧制裂纹在调质时扩展，非热装原因</span></div></div>
+    <div class="ref"><div class="num">9</div><div><b>加工中心主轴维修实例和故障排除法</b><span class="tag t-gray" style="margin-left:8px">行业</span><br><span class="src">机床主轴（非风电），仅作维修方法论参考</span></div></div>
+    <div class="ref"><div class="num">10</div><div><b>Fracture analysis and improvement of the main shaft of wind turbine based on FEM</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Advances in Mechanical Engineering, 2018 · 变内径处严重应力集中；增大胀紧套与主轴作用面积可显著降应力</span></div></div>
+    <div class="ref"><div class="num">11</div><div><b>Fretting fatigue induced surface cracks under shrink fitted main bearings in wind turbine rotor shafts</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Procedia Structural Integrity, 2016 · 过盈配合面微动疲劳致横向裂纹；全尺寸与 1:10 缩比试验验证</span></div></div>
+    <div class="ref"><div class="num">12</div><div><b>Fatigue and fracture mechanical behaviour of a wind turbine rotor shaft made of cast iron and forged steel</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Procedia Structural Integrity, 2016 · 铸铁 vs 锻钢全尺寸疲劳对比，评估减重潜力</span></div></div>
+    <div class="ref"><div class="num">13</div><div><b>Full-scale fatigue testing of a cast-iron wind turbine rotor shaft</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Forschung im Ingenieurwesen, 2023 · EN-GJS 砂型 vs 冷硬铸造；当前缺少设计准则与可靠材料数据</span></div></div>
+    <div class="ref"><div class="num">14</div><div><b>Fatigue Life and Strength Analysis of a Main Shaft-to-Hub Bolted Connection in a Wind Turbine</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Energies, 2018 · 实体 vs 简化螺栓模型对比；S-N 曲线 ＋ Palmgren-Miner 累积损伤</span></div></div>
+    <div class="ref"><div class="num">15</div><div><b>Method for evaluation of surface crack size of wind turbine main shaft by using ultrasonic diffracted waves</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Smart Materials and Structures, 2020 · 裂纹尖端衍射波构建椭圆轨迹，反演裂纹位置与深度</span></div></div>
+    <div class="ref"><div class="num">16</div><div><b>Ultrasonic inspection of the surface crack for the main shaft of a wind turbine from the end face</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">NDT &amp; E International, 2020 · 端面超声检测主轴外圆横向裂纹</span></div></div>
+    <div class="ref"><div class="num">17</div><div><b>Wind turbine main shaft crack detection with SCADA generator speed measurement</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Journal of Physics: Conf. Series, 2024 · 发电机转速 2P 谐波在断裂前 16 个月预警，优于常规振动指标</span></div></div>
+    <div class="ref"><div class="num">18</div><div><b>Fatigue prediction of wind turbine main bearing based on field measurement and 3D elastic drivetrain model</b><span class="tag t-blue" style="margin-left:8px">论文</span><br><span class="src">Engineering Failure Analysis, 2024 · 三点支撑机型主轴承失效率高；引入 life ratio 与 load factor 修正 ISO 281</span></div></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const C = { c1:"#b91c1c", c2:"#c2410c", c3:"#7c3aed", c4:"#047857" };
+const TREE = {
+  tag:"T", label:["主轴系承载／传动功能丧失","（顶事件）"], gate:"OR", color:C.c1,
+  children:[
+    { tag:"M", label:["M1 主轴本体断裂","主导通道"], gate:"OR", color:C.c1, children:[
+      { tag:"M", label:["M1.1 高周疲劳断裂","占比最高"], gate:"OR", color:C.c1, children:[
+        { tag:"M", label:["M1.1.1 交变应力幅超限"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X1 湍流／阵风／风切变","交变气动载荷"] },
+          { tag:"X", label:["X2 重力与旋转弯矩","每转一次的循环"] },
+          { tag:"X", label:["X3 偏航误差／对风偏差","产生持续交变弯矩"] },
+          { tag:"X", label:["X4 叶轮不平衡／质量偏心"] },
+          { tag:"X", label:["X5 塔影效应与结构共振"] },
+          { tag:"X", label:["X6 长期振动值超标","加速损伤累积"] }
+        ]},
+        { tag:"M", label:["M1.1.2 变截面应力集中"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X7 台阶差幅过大","变截面减薄"] },
+          { tag:"X", label:["X8 过渡圆角不足（R1）","或加工切根"] },
+          { tag:"X", label:["X9 法兰喇叭口刚度不足"] },
+          { tag:"X", label:["X10 键槽／螺纹过渡区","几何不连续"] },
+          { tag:"X", label:["X11 加工刀纹／粗糙度超标"] }
+        ]},
+        { tag:"M", label:["M1.1.3 材料与制造缺陷"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X12 铸件内部缺陷","疏松／缩孔／夹杂"] },
+          { tag:"X", label:["X13 枝晶偏析／球化率不足"] },
+          { tag:"X", label:["X14 非调质组织","以正火代调质"] },
+          { tag:"X", label:["X15 锻造／轧制原始裂纹","未检出"] },
+          { tag:"X", label:["X16 碳含量偏低／伸长率不足"] },
+          { tag:"X", label:["X17 遗留机加工损伤"] }
+        ]},
+        { tag:"M", label:["M1.1.4 过盈配合面微动疲劳"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X18 过盈量不足导致滑移"] },
+          { tag:"X", label:["X19 配合边缘接触应力奇异"] },
+          { tag:"X", label:["X20 微动磨损形成氧化磨屑"] },
+          { tag:"X", label:["X21 装配偏心／不同轴"] }
+        ]},
+        { tag:"M", label:["M1.1.5 修复工艺热影响区"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X22 激光熔覆层热影响区"] },
+          { tag:"X", label:["X23 堆焊过热区马氏体带"] },
+          { tag:"X", label:["X24 焊接残余应力未消除"] },
+          { tag:"X", label:["X25 修复后未做表面完整性评估"] }
+        ]},
+        { tag:"M", label:["M1.1.6 疲劳强度裕度不足"], gate:"OR", color:C.c1, children:[
+          { tag:"X", label:["X26 载荷谱偏离实际","山区／复杂地形"] },
+          { tag:"X", label:["X27 按名义应力校核","未做局部应力评估"] },
+          { tag:"X", label:["X28 设计寿命与循环次数不匹配"] }
+        ]}
+      ]},
+      { tag:"M", label:["M1.2 过应力脆性断裂"], gate:"OR", color:C.c1, children:[
+        { tag:"X", label:["X29 极端阵风／超速"] },
+        { tag:"X", label:["X30 顺桨未完成／变桨失效"] },
+        { tag:"X", label:["X31 叶片颤振"] },
+        { tag:"X", label:["X32 电网跌落／紧急停机"] },
+        { tag:"X", label:["X33 设计载荷低估"] }
+      ]},
+      { tag:"M", label:["M1.3 腐蚀与应力腐蚀"], gate:"OR", color:C.c1, children:[
+        { tag:"X", label:["X34 涂层／防腐层失效"] },
+        { tag:"X", label:["X35 盐雾／湿热／Cl 环境"] },
+        { tag:"X", label:["X36 配合面缝隙积水"] },
+        { tag:"X", label:["X37 点蚀坑作为裂纹源"] }
+      ]},
+      { tag:"M", label:["M1.4 塑性变形／扭曲"], gate:"OR", color:C.c1, children:[
+        { tag:"X", label:["X38 严重过载"] },
+        { tag:"X", label:["X39 卡滞／堵转"] }
+      ]}
+    ]},
+    { tag:"M", label:["M2 主轴承失效","承载能力丧失"], gate:"OR", color:C.c2, children:[
+      { tag:"M", label:["M2.1 滚道／滚子接触疲劳"], gate:"OR", color:C.c2, children:[
+        { tag:"X", label:["X40 润滑不良／油膜破裂"] },
+        { tag:"X", label:["X41 偏载／单边承载"] },
+        { tag:"X", label:["X42 硬质颗粒进入"] },
+        { tag:"X", label:["X43 接触疲劳剥落"] }
+      ]},
+      { tag:"M", label:["M2.2 保持架损坏"], gate:"OR", color:C.c2, children:[
+        { tag:"X", label:["X44 滚子受力严重不均"] },
+        { tag:"X", label:["X45 保持架固定钩疲劳断裂"] },
+        { tag:"X", label:["X46 断裂碎片二次损伤"] }
+      ]},
+      { tag:"M", label:["M2.3 预紧力丧失"], gate:"OR", color:C.c2, children:[
+        { tag:"X", label:["X47 压盖刚性不足"] },
+        { tag:"X", label:["X48 负游隙值偏小"] },
+        { tag:"X", label:["X49 压紧间隙超差"] },
+        { tag:"X", label:["X50 内圈蠕动／跑圈"] }
+      ]},
+      { tag:"M", label:["M2.4 装配与密封失效"], gate:"OR", color:C.c2, children:[
+        { tag:"X", label:["X51 过盈量不当"] },
+        { tag:"X", label:["X52 密封失效进水"] },
+        { tag:"X", label:["X53 润滑脂污染／牌号不符"] }
+      ]}
+    ]},
+    { tag:"M", label:["M3 连接界面失效"], gate:"OR", color:C.c3, children:[
+      { tag:"M", label:["M3.1 主轴—轮毂法兰连接"], gate:"OR", color:C.c3, children:[
+        { tag:"X", label:["X54 螺栓预紧力不足／离散"] },
+        { tag:"X", label:["X55 螺栓疲劳断裂"] },
+        { tag:"X", label:["X56 法兰张口／平面度超差"] }
+      ]},
+      { tag:"M", label:["M3.2 主轴—齿轮箱／胀紧套连接"], gate:"OR", color:C.c3, children:[
+        { tag:"X", label:["X57 胀紧套作用面积不足"] },
+        { tag:"X", label:["X58 配合面滑移／微动"] },
+        { tag:"X", label:["X59 锥面接触不良"] }
+      ]}
+    ]},
+    { tag:"M", label:["M4 监测与运维缺陷","共性诱因"], gate:"OR", color:C.c4, children:[
+      { tag:"X", label:["X60 早期裂纹未检出"] },
+      { tag:"X", label:["X61 振动监测未覆盖主轴本体"] },
+      { tag:"X", label:["X62 油脂检测不到位"] },
+      { tag:"X", label:["X63 修复工艺未评估"] },
+      { tag:"X", label:["X64 极端风况未预警"] },
+      { tag:"X", label:["X65 失效断口未保护","导致分析失真"] }
+    ]}
+  ]
+};
+
+const COL_W = 326, ROW_H = 36, NODE_W = 266, NODE_H = 32;
+const wrap = document.getElementById("treeWrap");
+const svg = document.getElementById("treeSvg");
+let ALLNODES = [], view = { x:30, y:16, k:0.56 }, sel = null, collapsed = new Set();
+
+function layout(node, depth, cursor) {
+  node.depth = depth;
+  const kids = collapsed.has(node.label[0]) ? [] : (node.children || []);
+  if (!kids.length) { node.y = cursor.v; cursor.v += ROW_H; }
+  else { kids.forEach(c => layout(c, depth + 1, cursor)); node.y = (kids[0].y + kids[kids.length-1].y) / 2; }
+  node.x = depth * COL_W;
+  ALLNODES.push(node);
+}
+function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function draw() {
+  ALLNODES = [];
+  layout(TREE, 0, { v: 40 });
+  let links = "", gates = "", nodes = "";
+  (function walk(n) {
+    const kids = collapsed.has(n.label[0]) ? [] : (n.children || []);
+    if (!kids.length) return;
+    const px = n.x + NODE_W, py = n.y + NODE_H/2;
+    kids.forEach(c => {
+      const cx = c.x, cy = c.y + NODE_H/2, midX = px + (cx - px) * 0.5;
+      links += `<path class="link" d="M${px},${py} H${midX} V${cy} H${cx}"/>`;
+    });
+    const gx = px + 46, col = n.gate === "AND" ? "#c2410c" : "#0f4c81";
+    gates += `<rect x="${gx-20}" y="${py-9}" width="40" height="18" rx="9" fill="${col}"/>` +
+             `<text class="gate-badge" x="${gx}" y="${py+3.5}">${n.gate}</text>`;
+    kids.forEach(c => walk(c));
+  })(TREE);
+
+  ALLNODES.forEach(n => {
+    const isTop = n.tag === "T", isM = n.tag === "M", isX = n.tag === "X";
+    const cls = isTop ? "n-top" : (isM ? "n-mid" : "n-x");
+    const fill = n.color || "#94a3b8";
+    nodes += `<g class="node ${cls}" data-id="${esc(n.label[0])}" style="cursor:pointer">` +
+             `<rect class="node-rect" x="${n.x}" y="${n.y}" width="${NODE_W}" height="${NODE_H}" rx="7"/>` +
+             `<rect x="${n.x}" y="${n.y}" width="4" height="${NODE_H}" rx="2" fill="${fill}"/>`;
+    const t1 = n.label[0] || "", t2 = n.label[1] || "", tx = n.x + 13;
+    if (t2) {
+      nodes += `<text class="node-t${isX?' x':''}" x="${tx}" y="${n.y+14}">${esc(t1)}</text>` +
+               `<text class="node-t2" x="${tx}" y="${n.y+25}">${esc(t2)}</text>`;
+    } else {
+      nodes += `<text class="node-t${isX?' x':''}" x="${tx}" y="${n.y+20}">${esc(t1)}</text>`;
+    }
+    if (isM) {
+      const cxp = n.x + NODE_W - 11, cyp = n.y + NODE_H/2;
+      nodes += `<g class="toggle" data-t="${esc(t1)}" style="cursor:pointer">` +
+               `<circle cx="${cxp}" cy="${cyp}" r="7" fill="#fff" stroke="#94a3b8"/>` +
+               `<text x="${cxp}" y="${cyp+3.5}" font-size="11" text-anchor="middle" fill="#64748b">${collapsed.has(t1)?"+":"−"}</text></g>`;
+    }
+    nodes += `</g>`;
+  });
+
+  svg.innerHTML = `<g id="viewport"><g id="links">${links}</g><g id="gates">${gates}</g><g id="nodes">${nodes}</g></g>`;
+  applyView();
+  bindNodes();
+}
+function applyView(){ document.getElementById("viewport").setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.k})`); }
+
+function bindNodes(){
+  svg.querySelectorAll(".node").forEach(g => {
+    g.addEventListener("click", e => {
+      if (e.target.closest(".toggle")) return;
+      const id = g.getAttribute("data-id");
+      if (sel === id) { sel = null; } else { sel = id; }
+      highlight(id);
+    });
+  });
+  svg.querySelectorAll(".toggle").forEach(t => {
+    t.addEventListener("click", e => {
+      e.stopPropagation();
+      const id = t.getAttribute("data-t");
+      collapsed.has(id) ? collapsed.delete(id) : collapsed.add(id);
+      draw();
+    });
+  });
+}
+function highlight(id){
+  const path = new Set();
+  (function find(n, acc){
+    const next = acc.concat([n.label[0]]);
+    if (n.label[0] === id) next.forEach(x => path.add(x));
+    (n.children||[]).forEach(c => find(c, next));
+  })(TREE, []);
+  svg.querySelectorAll(".node").forEach(g => {
+    const on = path.has(g.getAttribute("data-id"));
+    g.style.opacity = on ? 1 : 0.32;
+    g.querySelector(".node-rect").style.strokeWidth = on ? 2.2 : 1.2;
+  });
+}
+
+const chipsEl = document.getElementById("chips");
+const CHIPS = [["全部","",C.c1],["M1 主轴本体","M1",C.c1],["M2 主轴承","M2",C.c2],["M3 连接界面","M3",C.c3],["M4 监测运维","M4",C.c4]];
+CHIPS.forEach(([txt, pre, col], i) => {
+  const b = document.createElement("button");
+  b.className = "chip" + (i===0 ? " on" : "");
+  b.textContent = txt; b.style.borderColor = col;
+  if (i === 0) { b.style.background = col; b.style.color = "#fff"; }
+  b.onclick = () => {
+    chipsEl.querySelectorAll(".chip").forEach(x => { x.classList.remove("on"); x.style.background = ""; x.style.color = ""; });
+    b.classList.add("on"); b.style.background = col; b.style.color = "#fff";
+    svg.querySelectorAll(".node").forEach(g => {
+      const id = g.getAttribute("data-id");
+      g.style.opacity = (!pre || id.startsWith(pre + " ") || id.startsWith(pre + ".") || id.includes(pre + " ")) ? 1 : 0.22;
+    });
+  };
+  chipsEl.appendChild(b);
+});
+
+function zoomBy(f){
+  const r = svg.getBoundingClientRect(), cx = r.width/2, cy = r.height/2;
+  const nk = Math.min(2.6, Math.max(0.22, view.k * f));
+  view.x = cx - (cx - view.x) * (nk / view.k);
+  view.y = cy - (cy - view.y) * (nk / view.k);
+  view.k = nk; applyView();
+}
+document.getElementById("zin").onclick = () => zoomBy(1.25);
+document.getElementById("zout").onclick = () => zoomBy(0.8);
+function fitAll(){
+  const b = document.getElementById("viewport").getBBox();
+  const w = wrap.clientWidth, h = wrap.clientHeight, pad = 34;
+  const k = Math.min((w - pad*2) / b.width, (h - pad*2) / b.height);
+  view.k = Math.max(0.12, Math.min(2.6, k));
+  view.x = (w - b.width * view.k) / 2 - b.x * view.k;
+  view.y = (h - b.height * view.k) / 2 - b.y * view.k;
+  applyView();
+}
+document.getElementById("zfit").onclick = fitAll;
+document.getElementById("zhome").onclick = () => { view = { x:40, y:60, k:1 }; applyView(); };
+svg.addEventListener("wheel", e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 0.89); }, { passive:false });
+
+let drag = null;
+wrap.addEventListener("mousedown", e => { drag = { x: e.clientX - view.x, y: e.clientY - view.y }; wrap.classList.add("drag"); });
+window.addEventListener("mousemove", e => { if (!drag) return; view.x = e.clientX - drag.x; view.y = e.clientY - drag.y; applyView(); });
+window.addEventListener("mouseup", () => { drag = null; wrap.classList.remove("drag"); });
+
+document.getElementById("q").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  const v = e.target.value.trim().toLowerCase();
+  if (!v) return;
+  const hit = ALLNODES.find(n => n.label.join("").toLowerCase().includes(v));
+  if (!hit) return;
+  view.x = 120 - hit.x * view.k;
+  view.y = wrap.clientHeight/2 - hit.y * view.k;
+  applyView();
+  svg.querySelectorAll(".node").forEach(g => {
+    const rect = g.querySelector(".node-rect");
+    if (g.getAttribute("data-id") === hit.label[0]) {
+      rect.setAttribute("stroke", "#dc2626"); rect.setAttribute("stroke-width", "2.6");
+    } else { rect.setAttribute("stroke", ""); rect.setAttribute("stroke-width", "1.2"); }
+  });
+});
+
+document.querySelectorAll("nav button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("nav button").forEach(x => x.classList.remove("on"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    document.getElementById("p-" + b.dataset.tab).classList.add("on");
+    if (b.dataset.tab === "tree") setTimeout(draw, 10);
+  };
+});
+
+draw();
+</script>
+</body>
+</html>
